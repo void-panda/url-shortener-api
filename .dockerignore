@@ -1,0 +1,41 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+tmp/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+
+# Documentation (will be copied explicitly)
+# docs/
+
+# Tests (not needed in production image)
+tests/
+*_test.go
+
+# Misc
+README.md
+LICENSE
+Makefile
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+.air.toml
