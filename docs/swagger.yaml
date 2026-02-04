@@ -1,0 +1,320 @@
+basePath: /
+definitions:
+  model.CreateURLRequest:
+    properties:
+      long_url:
+        type: string
+    type: object
+  model.CreateURLResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      long_url:
+        type: string
+      short_code:
+        type: string
+      short_url:
+        type: string
+    type: object
+  model.URL:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      long_url:
+        type: string
+      short_code:
+        type: string
+      short_url:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      google_id:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      picture:
+        type: string
+    type: object
+  response.APIError:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  response.APIResponse:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/response.APIError'
+      success:
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+  description: A URL shortening service with Google OAuth authentication
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: URL Shortener API
+  version: "1.0"
+paths:
+  /auth/google/callback:
+    get:
+      description: Processes Google OAuth callback and returns JWT token
+      parameters:
+      - description: Authorization code from Google
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: State parameter for CSRF protection
+        in: query
+        name: state
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns JWT token and user info
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      summary: Handle Google OAuth callback
+      tags:
+      - auth
+  /auth/google/login:
+    get:
+      description: Initiates Google OAuth flow by redirecting user to Google
+      produces:
+      - application/json
+      responses:
+        "302":
+          description: Redirect to Google
+          schema:
+            type: string
+      summary: Redirect to Google OAuth
+      tags:
+      - auth
+  /auth/me:
+    get:
+      description: Returns the authenticated user's information
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User information
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Get current user info
+      tags:
+      - auth
+  /r/{short_code}:
+    get:
+      description: Redirects from short URL to the original long URL
+      parameters:
+      - description: Short code
+        in: path
+        name: short_code
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Redirect to long URL
+          schema:
+            type: string
+        "404":
+          description: Short URL not found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      summary: Redirect to long URL
+      tags:
+      - redirect
+  /urls:
+    get:
+      description: Returns all URLs owned by the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of URLs
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.URL'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: List user's URLs
+      tags:
+      - urls
+    post:
+      consumes:
+      - application/json
+      description: Creates a new short URL for the authenticated user
+      parameters:
+      - description: URL to shorten
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateURLRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created URL
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.CreateURLResponse'
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a short URL
+      tags:
+      - urls
+  /urls/{id}:
+    delete:
+      description: Deletes a URL owned by the authenticated user
+      parameters:
+      - description: URL ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Successfully deleted
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "403":
+          description: Forbidden - URL not owned by user
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "404":
+          description: URL not found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a URL
+      tags:
+      - urls
+    get:
+      description: Returns details of a specific URL owned by the user
+      parameters:
+      - description: URL ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: URL details
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.URL'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "403":
+          description: Forbidden - URL not owned by user
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+        "404":
+          description: URL not found
+          schema:
+            $ref: '#/definitions/response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Get URL details
+      tags:
+      - urls
+securityDefinitions:
+  BearerAuth:
+    description: 'Enter your bearer token in the format: Bearer <token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
